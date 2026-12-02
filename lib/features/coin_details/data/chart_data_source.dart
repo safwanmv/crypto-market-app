@@ -65,3 +65,20 @@ class ChartDataSource {
     };
   }
 }
+
+/// Fetches pre-normalized chart points from the Django backend.
+class BackendChartDataSource {
+  Future<List<ChartPoint>> fetchChart(String symbol, ChartRange range) async {
+    final response = await backendDio.get<List<dynamic>>(
+      '/coins/${symbol.toUpperCase()}/chart',
+      queryParameters: {'range': range.apiValue},
+    );
+
+    final rawList = response.data ?? const [];
+    return rawList
+        .cast<Map<String, dynamic>>()
+        .map(ChartPoint.fromJson)
+        .toList(growable: false);
+  }
+}
+

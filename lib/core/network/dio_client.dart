@@ -8,3 +8,12 @@ final dio = Dio(
     receiveTimeout: const Duration(seconds: 10),
   ),
 );
+
+/// Separate Dio client for the Django backend with a 15 s timeout for Render cold starts.
+final backendDio = Dio(
+  BaseOptions(
+    baseUrl: ApiConstants.backendUrl,
+    connectTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 15),
+  ),
+);

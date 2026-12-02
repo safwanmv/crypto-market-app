@@ -49,3 +49,17 @@ class CoinDataSource {
     };
   }
 }
+
+/// Fetches pre-normalized coins from the Django backend.
+class BackendCoinDataSource {
+  Future<List<Coin>> fetchCoins() async {
+    final response = await backendDio.get<List<dynamic>>('/coins');
+    final rawList = response.data ?? const [];
+
+    return rawList
+        .cast<Map<String, dynamic>>()
+        .map(Coin.fromJson)
+        .toList();
+  }
+}
+
