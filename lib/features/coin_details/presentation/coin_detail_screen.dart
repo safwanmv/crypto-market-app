@@ -4,6 +4,7 @@ import 'package:crytpo_research/features/coin_details/data/chart_data_source.dar
 import 'package:crytpo_research/features/coin_details/data/chart_repository.dart';
 import 'package:crytpo_research/features/coin_details/presentation/coin_detail_provider.dart';
 import 'package:crytpo_research/features/market/data/coin_model.dart';
+import 'package:crytpo_research/features/watchlist/presentation/watchlist_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -45,6 +46,8 @@ class _CoinDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CoinDetailProvider>();
+    final watchlist = context.watch<WatchlistProvider>();
+    final isWatchlisted = watchlist.contains(coin.symbol);
     final isPositive = coin.changePercent >= 0;
     final changeColor = isPositive ? AppTheme.green : AppTheme.red;
     final textTheme = Theme.of(context).textTheme;
@@ -74,8 +77,11 @@ class _CoinDetailView extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.star_outline_rounded, color: Colors.white54),
+            onPressed: () => watchlist.toggle(coin.symbol),
+            icon: Icon(
+              isWatchlisted ? Icons.star_rounded : Icons.star_outline_rounded,
+              color: isWatchlisted ? Colors.amber : Colors.white54,
+            ),
           ),
         ],
       ),
@@ -359,3 +365,4 @@ class _StatsGrid extends StatelessWidget {
     );
   }
 }
+
