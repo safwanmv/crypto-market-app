@@ -1,11 +1,13 @@
+import 'package:crytpo_research/core/constants/app_constants.dart';
 import 'package:crytpo_research/features/market/data/coin_data_source.dart';
 import 'package:crytpo_research/features/market/data/coin_model.dart';
 
 /// Filters, ranks, and caches market coins to protect against API rate limits.
 class CoinRepository {
-  CoinRepository(this._dataSource);
+  CoinRepository(this._dataSource, {this.backendDataSource});
 
   final CoinDataSource _dataSource;
+  final BackendCoinDataSource? backendDataSource;
 
   static const _minVolume = 1000000.0;
   static const _maxCoins = 100;
@@ -22,7 +24,7 @@ class CoinRepository {
       return _cachedCoins!;
     }
 
-    final rawCoins = await _dataSource.fetchCoins();
+    final rawCoins = await _loadCoins();
     final filtered = rawCoins.where((c) => c.volume >= _minVolume).toList()
       ..sort((a, b) => b.volume.compareTo(a.volume));
 
@@ -31,4 +33,16 @@ class CoinRepository {
     _lastFetchTime = now;
     return result;
   }
+
+  Future<List<Coin>> _loadCoins() async {
+    if (ApiConstants.useBackend && backendDataSource != null) {
+      try {
+        return await backendDataSource!.fetchCoins();
+      } catch (_) {
+        // Fall back silently to direct Binance API if the backend is sleeping or unreachable.
+      }
+    }
+    return _dataSource.fetchCoins();
+  }
 }
+

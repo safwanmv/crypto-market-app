@@ -14,8 +14,14 @@ Future<void> main() async {
   await Hive.initFlutter();
   await Hive.openBox('watchlist');
 
-  final coinRepository = CoinRepository(CoinDataSource());
-  final chartRepository = ChartRepository(ChartDataSource());
+  final coinRepository = CoinRepository(
+    CoinDataSource(),
+    backendDataSource: BackendCoinDataSource(),
+  );
+  final chartRepository = ChartRepository(
+    ChartDataSource(),
+    backendDataSource: BackendChartDataSource(),
+  );
 
   runApp(
     MultiProvider(
