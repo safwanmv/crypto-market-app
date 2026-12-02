@@ -1,13 +1,15 @@
 import 'package:crytpo_research/core/theme/app_theme.dart';
 import 'package:crytpo_research/core/widgets/state_views.dart';
 import 'package:crytpo_research/features/coin_details/presentation/coin_detail_screen.dart';
+import 'package:crytpo_research/features/market/data/coin_model.dart';
 import 'package:crytpo_research/features/market/presentation/coin_tile.dart';
 import 'package:crytpo_research/features/market/presentation/market_provider.dart';
 import 'package:crytpo_research/features/watchlist/presentation/watchlist_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-/// Main market screen with search, filter chips, sort menu, and pull-to-refresh.
+/// CoinGecko-inspired market screen with live summary cards, search, filter, and sort.
 class MarketScreen extends StatefulWidget {
   const MarketScreen({super.key});
 
@@ -17,6 +19,7 @@ class MarketScreen extends StatefulWidget {
 
 class _MarketScreenState extends State<MarketScreen> {
   final _searchController = TextEditingController();
+  static final _compactFormatter = NumberFormat.compact();
 
   @override
   void dispose() {
@@ -37,11 +40,29 @@ class _MarketScreenState extends State<MarketScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Crypto Market'),
+        title: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: AppTheme.green.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.currency_bitcoin_rounded,
+                size: 16,
+                color: AppTheme.green,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Text('Crypto Market'),
+          ],
+        ),
         actions: [
           PopupMenuButton<MarketSort>(
             tooltip: 'Sort coins',
-            icon: const Icon(Icons.sort_rounded),
+            icon: const Icon(Icons.swap_vert_rounded),
             initialValue: provider.sort,
             onSelected: provider.setSort,
             itemBuilder: (_) => MarketSort.values
@@ -69,6 +90,11 @@ class _MarketScreenState extends State<MarketScreen> {
       ),
       body: Column(
         children: [
+          if (provider.status == MarketStatus.success)
+            _SummaryStrip(
+              coins: provider.all,
+              compactFormatter: _compactFormatter,
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
@@ -79,10 +105,10 @@ class _MarketScreenState extends State<MarketScreen> {
               },
               decoration: InputDecoration(
                 hintText: 'Search symbol (e.g. BTC, ETH)...',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear_rounded),
+                        icon: const Icon(Icons.clear_rounded, size: 18),
                         onPressed: () {
                           _searchController.clear();
                           setState(() {});
@@ -92,7 +118,8 @@ class _MarketScreenState extends State<MarketScreen> {
                     : null,
                 filled: true,
                 fillColor: AppTheme.card,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -121,10 +148,19 @@ class _MarketScreenState extends State<MarketScreen> {
                   selected: provider.filter == MarketFilter.losers,
                   onSelected: () => provider.setFilter(MarketFilter.losers),
                 ),
+                const Spacer(),
+                Text(
+                  _sortLabel(provider.sort),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(color: Colors.white54),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 8),
+          const _TableHeader(),
+          const Divider(height: 1, color: Colors.white10),
           Expanded(child: _buildBody(provider)),
         ],
       ),
@@ -157,23 +193,138 @@ class _MarketScreenState extends State<MarketScreen> {
     return RefreshIndicator(
       onRefresh: () => provider.load(silent: true),
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        padding: const EdgeInsets.only(bottom: 16),
         itemCount: coins.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        separatorBuilder: (_, _) =>
+            const Divider(height: 1, color: Colors.white10),
         itemBuilder: (_, index) {
           final coin = coins[index];
+          final rank = index + 1;
           return CoinTile(
             coin: coin,
-            rank: index + 1,
+            rank: rank,
             isWatchlisted: watchlist.contains(coin.symbol),
             onToggleWatchlist: () => watchlist.toggle(coin.symbol),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => CoinDetailScreen(coin: coin),
+                builder: (_) => CoinDetailScreen(coin: coin, rank: rank),
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip({required this.coins, required this.compactFormatter});
+
+  final List<Coin> coins;
+  final NumberFormat compactFormatter;
+
+  @override
+  Widget build(BuildContext context) {
+    var totalCap = 0.0;
+    var totalVol = 0.0;
+    var btcCap = 0.0;
+
+    for (final c in coins) {
+      totalVol += c.volume;
+      if (c.marketCap != null) {
+        totalCap += c.marketCap!;
+        if (c.symbol == 'BTC') btcCap = c.marketCap!;
+      }
+    }
+    final btcDom = totalCap > 0 ? (btcCap / totalCap) * 100 : 0.0;
+
+    return SizedBox(
+      height: 66,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        children: [
+          _MiniStatCard(
+            label: 'Top 100 Cap',
+            value: '\$${compactFormatter.format(totalCap)}',
+          ),
+          const SizedBox(width: 10),
+          _MiniStatCard(
+            label: '24H Volume',
+            value: '\$${compactFormatter.format(totalVol)}',
+          ),
+          const SizedBox(width: 10),
+          _MiniStatCard(
+            label: 'BTC Dominance',
+            value: '${btcDom.toStringAsFixed(1)}%',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniStatCard extends StatelessWidget {
+  const _MiniStatCard({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: textTheme.labelSmall?.copyWith(color: Colors.white54),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TableHeader extends StatelessWidget {
+  const _TableHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(
+      context,
+    ).textTheme.labelSmall?.copyWith(color: Colors.white54);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(width: 24, child: Text('#', style: style)),
+          const SizedBox(width: 42),
+          Expanded(flex: 3, child: Text('Coin', style: style)),
+          Expanded(
+            flex: 3,
+            child: Text('Price', textAlign: TextAlign.right, style: style),
+          ),
+          SizedBox(
+            width: 68,
+            child: Text('24H', textAlign: TextAlign.right, style: style),
+          ),
+          const SizedBox(width: 32),
+        ],
       ),
     );
   }
@@ -196,12 +347,13 @@ class _FilterChip extends StatelessWidget {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onSelected(),
+      visualDensity: VisualDensity.compact,
       selectedColor: AppTheme.green.withValues(alpha: 0.2),
       labelStyle: TextStyle(
+        fontSize: 12,
         color: selected ? AppTheme.green : Colors.white70,
         fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
       ),
     );
   }
 }
-

@@ -11,26 +11,28 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 
-/// Displays coin price header, interactive fl_chart, timeframe chips, and key stats.
+/// CoinGecko-inspired coin details screen with rank badge, interactive chart, and 24h range.
 class CoinDetailScreen extends StatelessWidget {
-  const CoinDetailScreen({super.key, required this.coin});
+  const CoinDetailScreen({super.key, required this.coin, this.rank});
 
   final Coin coin;
+  final int? rank;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<CoinDetailProvider>(
       create: (ctx) =>
           CoinDetailProvider(ctx.read<ChartRepository>())..load(coin.symbol),
-      child: _CoinDetailView(coin: coin),
+      child: _CoinDetailView(coin: coin, rank: rank),
     );
   }
 }
 
 class _CoinDetailView extends StatelessWidget {
-  const _CoinDetailView({required this.coin});
+  const _CoinDetailView({required this.coin, this.rank});
 
   final Coin coin;
+  final int? rank;
 
   static final _largePriceFormatter = NumberFormat('#,##0.00');
   static final _compactFormatter = NumberFormat.compact();
@@ -73,6 +75,20 @@ class _CoinDetailView extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(coin.symbol),
+            if (rank != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.card,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '#$rank',
+                  style: textTheme.labelSmall?.copyWith(color: Colors.white70),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -90,59 +106,83 @@ class _CoinDetailView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _formatPrice(coin.price),
-              style: textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
               children: [
-                Icon(
-                  isPositive
-                      ? Icons.arrow_drop_up_rounded
-                      : Icons.arrow_drop_down_rounded,
-                  color: changeColor,
-                  size: 22,
-                ),
                 Text(
-                  '${coin.changePercent.abs().toStringAsFixed(2)}% (24h)',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: changeColor,
-                    fontWeight: FontWeight.w600,
+                  _formatPrice(coin.price),
+                  style: textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isPositive
+                          ? Icons.arrow_drop_up_rounded
+                          : Icons.arrow_drop_down_rounded,
+                      color: changeColor,
+                      size: 22,
+                    ),
+                    Text(
+                      '${coin.changePercent.abs().toStringAsFixed(2)}% (24H)',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: changeColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            SizedBox(height: 220, child: _buildChart(provider)),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: ChartRange.values.map((range) {
-                final selected = provider.range == range;
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: ChoiceChip(
-                      label: SizedBox(
-                        width: double.infinity,
-                        child: Text(range.label, textAlign: TextAlign.center),
-                      ),
-                      selected: selected,
-                      onSelected: (_) => provider.load(coin.symbol, range),
-                      selectedColor: AppTheme.green.withValues(alpha: 0.2),
-                      labelStyle: TextStyle(
-                        color: selected ? AppTheme.green : Colors.white70,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.normal,
+            SizedBox(height: 230, child: _buildChart(provider)),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppTheme.card,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: ChartRange.values.map((range) {
+                  final selected = provider.range == range;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () => provider.load(coin.symbol, range),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? Colors.white.withValues(alpha: 0.1)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          range.label,
+                          textAlign: TextAlign.center,
+                          style: textTheme.labelMedium?.copyWith(
+                            color: selected ? Colors.white : Colors.white54,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _DayRangeBar(
+              low: coin.low,
+              high: coin.high,
+              current: coin.price,
+              formatPrice: _formatPrice,
             ),
             const SizedBox(height: 20),
             Text(
@@ -200,6 +240,7 @@ class _CoinDetailView extends StatelessWidget {
       ChartStatus.empty => const EmptyView(message: 'No chart data available.'),
       ChartStatus.success => _PriceLineChart(
         points: provider.points,
+        range: provider.range,
         formatPrice: _formatPrice,
         dateFormatter: _tooltipDateFormatter,
       ),
@@ -210,13 +251,17 @@ class _CoinDetailView extends StatelessWidget {
 class _PriceLineChart extends StatelessWidget {
   const _PriceLineChart({
     required this.points,
+    required this.range,
     required this.formatPrice,
     required this.dateFormatter,
   });
 
   final List<ChartPoint> points;
+  final ChartRange range;
   final String Function(double) formatPrice;
   final DateFormat dateFormatter;
+
+  static final _compactPrice = NumberFormat.compact();
 
   @override
   Widget build(BuildContext context) {
@@ -227,10 +272,68 @@ class _PriceLineChart extends StatelessWidget {
         FlSpot(i.toDouble(), points[i].price),
     ];
 
+    final timeFormat =
+        range == ChartRange.oneHour || range == ChartRange.oneDay
+        ? DateFormat('HH:mm')
+        : DateFormat('MMM d');
+
     return LineChart(
       LineChartData(
-        gridData: const FlGridData(show: false),
-        titlesData: const FlTitlesData(show: false),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => const FlLine(
+            color: Colors.white10,
+            strokeWidth: 1,
+            dashArray: [4, 4],
+          ),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 52,
+              getTitlesWidget: (value, meta) {
+                if (value == meta.min || value == meta.max) {
+                  return const SizedBox.shrink();
+                }
+                final label = value >= 1000
+                    ? '\$${_compactPrice.format(value)}'
+                    : formatPrice(value);
+                return Text(
+                  label,
+                  style: const TextStyle(color: Colors.white38, fontSize: 10),
+                );
+              },
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 22,
+              interval: (points.length / 4).clamp(1, 100).toDouble(),
+              getTitlesWidget: (value, _) {
+                final idx = value.round();
+                if (idx < 0 || idx >= points.length) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    timeFormat.format(points[idx].time),
+                    style: const TextStyle(color: Colors.white38, fontSize: 10),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
         borderData: FlBorderData(show: false),
         lineTouchData: LineTouchData(
           handleBuiltInTouches: true,
@@ -305,6 +408,62 @@ class _PriceLineChart extends StatelessWidget {
   }
 }
 
+class _DayRangeBar extends StatelessWidget {
+  const _DayRangeBar({
+    required this.low,
+    required this.high,
+    required this.current,
+    required this.formatPrice,
+  });
+
+  final double low;
+  final double high;
+  final double current;
+  final String Function(double) formatPrice;
+
+  @override
+  Widget build(BuildContext context) {
+    final span = high - low;
+    final ratio = span > 0 ? ((current - low) / span).clamp(0.0, 1.0) : 0.5;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '24h Low: ${formatPrice(low)}',
+                style: textTheme.labelSmall?.copyWith(color: Colors.white60),
+              ),
+              Text(
+                '24h High: ${formatPrice(high)}',
+                style: textTheme.labelSmall?.copyWith(color: Colors.white60),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 6,
+              backgroundColor: Colors.white12,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.green),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _StatItem {
   const _StatItem(this.label, this.value);
 
@@ -365,4 +524,3 @@ class _StatsGrid extends StatelessWidget {
     );
   }
 }
-

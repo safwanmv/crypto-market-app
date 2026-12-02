@@ -5,7 +5,7 @@ import 'package:crytpo_research/features/market/data/coin_model.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Displays a single coin row with rank, volume, price flash, 24h change, and star toggle.
+/// Displays a CoinGecko-style coin row with rank, volume, price flash, 24h %, and star toggle.
 class CoinTile extends StatefulWidget {
   const CoinTile({
     super.key,
@@ -72,17 +72,12 @@ class _CoinTileState extends State<CoinTile> {
 
     return InkWell(
       onTap: widget.onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppTheme.card,
-          borderRadius: BorderRadius.circular(12),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
             SizedBox(
-              width: 26,
+              width: 24,
               child: Text(
                 '${widget.rank}',
                 style: textTheme.bodySmall?.copyWith(color: Colors.white54),
@@ -91,19 +86,20 @@ class _CoinTileState extends State<CoinTile> {
             Hero(
               tag: 'coin-avatar-${coin.symbol}',
               child: CircleAvatar(
-                radius: 18,
+                radius: 16,
                 backgroundColor: changeColor.withValues(alpha: 0.16),
                 child: Text(
                   coin.symbol.isNotEmpty ? coin.symbol[0] : '?',
-                  style: textTheme.titleSmall?.copyWith(
+                  style: textTheme.labelLarge?.copyWith(
                     color: changeColor,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
+              flex: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -120,16 +116,18 @@ class _CoinTileState extends State<CoinTile> {
                     'Vol \$${_compactFormatter.format(coin.volume)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(color: Colors.white54),
+                    style: textTheme.labelSmall?.copyWith(
+                      color: Colors.white54,
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                AnimatedContainer(
+            Expanded(
+              flex: 3,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: AnimatedContainer(
                   duration: const Duration(milliseconds: 600),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
@@ -141,42 +139,54 @@ class _CoinTileState extends State<CoinTile> {
                   ),
                   child: Text(
                     _formatPrice(coin.price),
-                    style: textTheme.titleSmall?.copyWith(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isPositive
-                          ? Icons.arrow_drop_up_rounded
-                          : Icons.arrow_drop_down_rounded,
-                      size: 18,
-                      color: changeColor,
-                    ),
-                    Text(
-                      '${coin.changePercent.abs().toStringAsFixed(2)}%',
+              ),
+            ),
+            SizedBox(
+              width: 68,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Icon(
+                    isPositive
+                        ? Icons.arrow_drop_up_rounded
+                        : Icons.arrow_drop_down_rounded,
+                    size: 18,
+                    color: changeColor,
+                  ),
+                  Flexible(
+                    child: Text(
+                      '${coin.changePercent.abs().toStringAsFixed(1)}%',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
                         color: changeColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              onPressed: widget.onToggleWatchlist,
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                widget.isWatchlisted
-                    ? Icons.star_rounded
-                    : Icons.star_outline_rounded,
-                color: widget.isWatchlisted ? Colors.amber : Colors.white38,
+            SizedBox(
+              width: 32,
+              child: IconButton(
+                onPressed: widget.onToggleWatchlist,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: Icon(
+                  widget.isWatchlisted
+                      ? Icons.star_rounded
+                      : Icons.star_outline_rounded,
+                  size: 20,
+                  color: widget.isWatchlisted ? Colors.amber : Colors.white38,
+                ),
               ),
             ),
           ],
