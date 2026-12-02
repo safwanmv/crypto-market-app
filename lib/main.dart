@@ -1,4 +1,6 @@
 import 'package:crytpo_research/app/app.dart';
+import 'package:crytpo_research/features/coin_details/data/chart_data_source.dart';
+import 'package:crytpo_research/features/coin_details/data/chart_repository.dart';
 import 'package:crytpo_research/features/market/data/coin_data_source.dart';
 import 'package:crytpo_research/features/market/data/coin_repository.dart';
 import 'package:crytpo_research/features/market/presentation/market_provider.dart';
@@ -12,11 +14,13 @@ Future<void> main() async {
   await Hive.openBox('watchlist');
 
   final coinRepository = CoinRepository(CoinDataSource());
+  final chartRepository = ChartRepository(ChartDataSource());
 
   runApp(
     MultiProvider(
       providers: [
         Provider<CoinRepository>.value(value: coinRepository),
+        Provider<ChartRepository>.value(value: chartRepository),
         ChangeNotifierProvider<MarketProvider>(
           create: (_) => MarketProvider(coinRepository)..load(),
         ),
