@@ -1,5 +1,6 @@
 import 'package:crytpo_research/core/theme/app_theme.dart';
 import 'package:crytpo_research/core/widgets/state_views.dart';
+import 'package:crytpo_research/features/coin_details/presentation/coin_detail_screen.dart';
 import 'package:crytpo_research/features/market/presentation/coin_tile.dart';
 import 'package:crytpo_research/features/market/presentation/market_provider.dart';
 import 'package:flutter/material.dart';
@@ -159,7 +160,15 @@ class _MarketScreenState extends State<MarketScreen> {
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, index) {
           final coin = coins[index];
-          return CoinTile(coin: coin, rank: index + 1);
+          return CoinTile(
+            coin: coin,
+            rank: index + 1,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CoinDetailScreen(coin: coin),
+              ),
+            ),
+          );
         },
       ),
     );
@@ -191,3 +200,4 @@ class _FilterChip extends StatelessWidget {
     );
   }
 }
+
