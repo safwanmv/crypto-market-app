@@ -3,6 +3,7 @@ import 'package:crytpo_research/core/widgets/state_views.dart';
 import 'package:crytpo_research/features/coin_details/presentation/coin_detail_screen.dart';
 import 'package:crytpo_research/features/market/presentation/coin_tile.dart';
 import 'package:crytpo_research/features/market/presentation/market_provider.dart';
+import 'package:crytpo_research/features/watchlist/presentation/watchlist_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -144,6 +145,7 @@ class _MarketScreenState extends State<MarketScreen> {
 
   Widget _buildList(MarketProvider provider) {
     final coins = provider.coins;
+    final watchlist = context.watch<WatchlistProvider>();
 
     if (coins.isEmpty) {
       return const EmptyView(
@@ -163,6 +165,8 @@ class _MarketScreenState extends State<MarketScreen> {
           return CoinTile(
             coin: coin,
             rank: index + 1,
+            isWatchlisted: watchlist.contains(coin.symbol),
+            onToggleWatchlist: () => watchlist.toggle(coin.symbol),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => CoinDetailScreen(coin: coin),
