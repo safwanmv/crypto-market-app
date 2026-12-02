@@ -1,5 +1,6 @@
 import 'package:crytpo_research/core/theme/app_theme.dart';
 import 'package:crytpo_research/features/market/presentation/market_screen.dart';
+import 'package:crytpo_research/features/statistics/presentation/statistics_screen.dart';
 import 'package:crytpo_research/features/watchlist/presentation/watchlist_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -31,7 +32,7 @@ class _AppShellState extends State<_AppShell> {
   // Keeps tab scroll positions and state alive across tab switches.
   static const _tabs = [
     MarketScreen(),
-    _PlaceholderTab(title: 'Stats'),
+    StatisticsScreen(),
     WatchlistScreen(),
   ];
 
@@ -60,20 +61,6 @@ class _AppShellState extends State<_AppShell> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text('$title screen coming next')),
     );
   }
 }
