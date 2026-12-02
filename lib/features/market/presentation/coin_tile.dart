@@ -1,0 +1,187 @@
+import 'dart:async';
+
+import 'package:crytpo_research/core/theme/app_theme.dart';
+import 'package:crytpo_research/features/market/data/coin_model.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+/// Displays a single coin row with rank, volume, price flash, 24h change, and star toggle.
+class CoinTile extends StatefulWidget {
+  const CoinTile({
+    super.key,
+    required this.coin,
+    required this.rank,
+    this.isWatchlisted = false,
+    this.onTap,
+    this.onToggleWatchlist,
+  });
+
+  final Coin coin;
+  final int rank;
+  final bool isWatchlisted;
+  final VoidCallback? onTap;
+  final VoidCallback? onToggleWatchlist;
+
+  @override
+  State<CoinTile> createState() => _CoinTileState();
+}
+
+class _CoinTileState extends State<CoinTile> {
+  static final _compactFormatter = NumberFormat.compact();
+  static final _largePriceFormatter = NumberFormat('#,##0.00');
+
+  Color? _flashColor;
+  Timer? _flashTimer;
+
+  @override
+  void didUpdateWidget(covariant CoinTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.coin.symbol == widget.coin.symbol &&
+        oldWidget.coin.price != widget.coin.price) {
+      _flashTimer?.cancel();
+      setState(() {
+        _flashColor = widget.coin.price > oldWidget.coin.price
+            ? AppTheme.green
+            : AppTheme.red;
+      });
+      _flashTimer = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) setState(() => _flashColor = null);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _flashTimer?.cancel();
+    super.dispose();
+  }
+
+  String _formatPrice(double price) {
+    if (price >= 1000) return '\$${_largePriceFormatter.format(price)}';
+    if (price >= 1) return '\$${price.toStringAsFixed(2)}';
+    if (price >= 0.01) return '\$${price.toStringAsFixed(4)}';
+    return '\$${price.toStringAsFixed(6)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final coin = widget.coin;
+    final isPositive = coin.changePercent >= 0;
+    final changeColor = isPositive ? AppTheme.green : AppTheme.red;
+    final textTheme = Theme.of(context).textTheme;
+
+    return InkWell(
+      onTap: widget.onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.card,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 26,
+              child: Text(
+                '${widget.rank}',
+                style: textTheme.bodySmall?.copyWith(color: Colors.white54),
+              ),
+            ),
+            Hero(
+              tag: 'coin-avatar-${coin.symbol}',
+              child: CircleAvatar(
+                radius: 18,
+                backgroundColor: changeColor.withValues(alpha: 0.16),
+                child: Text(
+                  coin.symbol.isNotEmpty ? coin.symbol[0] : '?',
+                  style: textTheme.titleSmall?.copyWith(
+                    color: changeColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    coin.symbol,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Vol \$${_compactFormatter.format(coin.volume)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(color: Colors.white54),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 600),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _flashColor?.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    _formatPrice(coin.price),
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isPositive
+                          ? Icons.arrow_drop_up_rounded
+                          : Icons.arrow_drop_down_rounded,
+                      size: 18,
+                      color: changeColor,
+                    ),
+                    Text(
+                      '${coin.changePercent.abs().toStringAsFixed(2)}%',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: changeColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: widget.onToggleWatchlist,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                widget.isWatchlisted
+                    ? Icons.star_rounded
+                    : Icons.star_outline_rounded,
+                color: widget.isWatchlisted ? Colors.amber : Colors.white38,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

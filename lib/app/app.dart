@@ -1,4 +1,5 @@
 import 'package:crytpo_research/core/theme/app_theme.dart';
+import 'package:crytpo_research/features/market/presentation/market_screen.dart';
 import 'package:flutter/material.dart';
 
 /// Root application widget with dark theme and bottom-navigation shell.
@@ -28,7 +29,7 @@ class _AppShellState extends State<_AppShell> {
 
   // Keeps tab scroll positions and state alive across tab switches.
   static const _tabs = [
-    _PlaceholderTab(title: 'Market'),
+    MarketScreen(),
     _PlaceholderTab(title: 'Stats'),
     _PlaceholderTab(title: 'Watchlist'),
   ];
