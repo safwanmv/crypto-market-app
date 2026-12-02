@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:crytpo_research/features/market/data/coin_model.dart';
 import 'package:crytpo_research/features/market/data/coin_repository.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 enum MarketStatus { loading, success, error, empty }
 
@@ -10,11 +10,16 @@ enum MarketFilter { all, gainers, losers }
 
 enum MarketSort { volume, marketCap, price, change }
 
-/// Manages market coin list, local search/filter/sort, and loading states.
-class MarketProvider extends ChangeNotifier {
-  MarketProvider(this._repository);
+/// Manages market coin list, local search/filter/sort, and lifecycle-aware auto-refresh.
+class MarketProvider extends ChangeNotifier with WidgetsBindingObserver {
+  MarketProvider(this._repository) {
+    WidgetsBinding.instance.addObserver(this);
+    _startAutoRefresh();
+  }
 
   final CoinRepository _repository;
+
+  static const _refreshInterval = Duration(seconds: 15);
 
   MarketStatus _status = MarketStatus.loading;
   List<Coin> _all = const [];
@@ -23,6 +28,7 @@ class MarketProvider extends ChangeNotifier {
   MarketSort _sort = MarketSort.volume;
   String? _errorMessage;
   Timer? _searchDebounce;
+  Timer? _refreshTimer;
 
   MarketStatus get status => _status;
   List<Coin> get all => _all;
@@ -99,8 +105,32 @@ class MarketProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _startAutoRefresh() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer.periodic(_refreshInterval, (_) => load(silent: true));
+  }
+
+  void _stopAutoRefresh() {
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _stopAutoRefresh();
+    } else if (state == AppLifecycleState.resumed) {
+      load(silent: true);
+      _startAutoRefresh();
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _refreshTimer?.cancel();
     _searchDebounce?.cancel();
     super.dispose();
   }
