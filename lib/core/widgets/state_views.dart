@@ -144,3 +144,4 @@ class EmptyView extends StatelessWidget {
     );
   }
 }
+

@@ -104,3 +104,4 @@ class WatchlistScreen extends StatelessWidget {
     );
   }
 }
+

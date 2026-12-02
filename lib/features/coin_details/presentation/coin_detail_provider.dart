@@ -52,3 +52,4 @@ class CoinDetailProvider extends ChangeNotifier {
     super.dispose();
   }
 }
+

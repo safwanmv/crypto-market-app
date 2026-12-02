@@ -34,3 +34,4 @@ class WatchlistProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
+
