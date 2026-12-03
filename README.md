@@ -10,10 +10,10 @@ A CoinGecko-style cryptocurrency research app built with Flutter, Provider, and 
 
 ## Features
 
-- **Market List:** Top 100 USDT pairs by 24h volume, debounced search (300 ms), filter chips (`All`, `Gainers`, `Losers`), 4 sort modes (`Volume`, `Market Cap`, `Price`, `24h Change`), pull-to-refresh, 600 ms price-change flash, and 15-second auto-refresh paused when backgrounded.
-- **Coin Details:** Hero avatar transition, interactive `fl_chart` line chart with touch crosshair & tooltip, green/red trend coloring, `1H` / `24H` / `7D` / `30D` timeframe chips, and a 6-card stats grid (`Price`, `24h High`, `24h Low`, `24h Volume`, `Market Cap`, `Circulating Supply`).
+- **Market List:** Live summary strip (`Top 100 Cap`, `24H Volume`, `BTC Dominance`), top 100 USDT pairs by 24h volume, debounced search (300 ms), filter chips (`All`, `Gainers`, `Losers`), 4 sort modes (`Volume`, `Market Cap`, `Price`, `24h Change`), pull-to-refresh, 600 ms price-change flash, 15-second auto-refresh paused when backgrounded, and a `Notifications` preview screen.
+- **Coin Details:** Hero avatar transition with rank badge, `Price` / `Market Cap` toggle, interactive Line (`fl_chart`) and OHLC Candlestick (`CustomPainter`) charts with touch crosshair & tooltip, `1H` / `24H` / `7D` / `30D` timeframe chips, 24h Low/High range bar, 6-card stats grid, and a demo `Buy Cryptocurrency` CTA.
 - **Market Statistics:** Aggregated metrics (`Total Market Cap`, `Total 24h Volume`, `BTC`/`ETH` dominance bar, `Top 3 Gainers`, `Top 3 Losers`) computed locally from the top 100 coins.
-- **Watchlist:** Hive-persisted favorite symbols joined against live market data, swipe-to-remove (`Dismissible`), and synced star toggles across Market and Details.
+- **Watchlist:** Hive-persisted favorite symbols joined against live market data, swipe-to-remove (`Dismissible`), `+ Add Coins` CTA, and synced star toggles across Market and Details.
 - **Complete UI States:** Shimmer skeletons, error views with retry, and contextual empty states across every screen.
 
 ## Architecture
@@ -82,7 +82,7 @@ flutter run
 
 - Configure backend connection in [app_constants.dart](lib/core/constants/app_constants.dart):
   - `useBackend`: set `true` to try the Django backend first (with silent Binance fallback), or `false` to call Binance directly.
-  - `backendUrl`: set to your Render URL (`https://YOUR-APP.onrender.com`), or `http://10.0.2.2:8000` when testing on an Android emulator against a local Django server.
+  - `backendUrl`: configured for the live Render deployment (`https://crypto-market-backend.onrender.com`), or `http://10.0.2.2:8000` when testing on an Android emulator against a local Django server.
 - Build a release APK:
   ```bash
   flutter build apk --release
