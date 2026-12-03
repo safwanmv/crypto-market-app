@@ -29,17 +29,17 @@ class _AppShell extends StatefulWidget {
 class _AppShellState extends State<_AppShell> {
   int _currentIndex = 0;
 
-  // Keeps tab scroll positions and state alive across tab switches.
-  static const _tabs = [
-    MarketScreen(),
-    StatisticsScreen(),
-    WatchlistScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    // Keeps tab scroll positions and state alive across tab switches.
+    final tabs = [
+      const MarketScreen(),
+      const StatisticsScreen(),
+      WatchlistScreen(onAddCoins: () => setState(() => _currentIndex = 0)),
+    ];
+
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _tabs),
+      body: IndexedStack(index: _currentIndex, children: tabs),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) => setState(() => _currentIndex = index),

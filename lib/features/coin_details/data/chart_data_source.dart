@@ -1,16 +1,31 @@
 import 'package:crytpo_research/core/network/dio_client.dart';
 
-/// Single candlestick close point used to render the price chart.
+/// Single candlestick OHLC point used to render line and candlestick charts.
 class ChartPoint {
-  const ChartPoint({required this.time, required this.price});
+  const ChartPoint({
+    required this.time,
+    required this.price,
+    double? open,
+    double? high,
+    double? low,
+  }) : open = open ?? price,
+       high = high ?? price,
+       low = low ?? price;
 
   final DateTime time;
   final double price;
+  final double open;
+  final double high;
+  final double low;
 
   factory ChartPoint.fromJson(Map<String, dynamic> json) {
+    final close = (json['c'] as num).toDouble();
     return ChartPoint(
       time: DateTime.fromMillisecondsSinceEpoch(json['t'] as int),
-      price: (json['c'] as num).toDouble(),
+      price: close,
+      open: (json['o'] as num?)?.toDouble() ?? close,
+      high: (json['h'] as num?)?.toDouble() ?? close,
+      low: (json['l'] as num?)?.toDouble() ?? close,
     );
   }
 }
