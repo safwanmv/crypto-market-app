@@ -60,6 +60,15 @@ class _MarketScreenState extends State<MarketScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications_none_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const _NotificationsScreen(),
+              ),
+            ),
+          ),
           PopupMenuButton<MarketSort>(
             tooltip: 'Sort coins',
             icon: const Icon(Icons.swap_vert_rounded),
@@ -354,6 +363,167 @@ class _FilterChip extends StatelessWidget {
         color: selected ? AppTheme.green : Colors.white70,
         fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
       ),
+    );
+  }
+}
+
+class _NotificationsScreen extends StatelessWidget {
+  const _NotificationsScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notifications')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const SizedBox(height: 12),
+          Center(
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                color: AppTheme.green.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.notifications_active_rounded,
+                size: 42,
+                color: Colors.amber,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Your notifications are off',
+            textAlign: TextAlign.center,
+            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Enable push notifications in your device settings to start receiving personalized alerts.',
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(color: Colors.white60),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Demo mode: Notifications are not configured.'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.green,
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Open Device Settings',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Portfolio',
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          _NotificationCard(
+            children: const [
+              _NotificationRow(
+                title: 'Insight alerts',
+                subtitle: 'Get insights for coins in your watchlist',
+                enabled: true,
+              ),
+              Divider(height: 1, color: Colors.white10),
+              _NotificationRow(
+                title: 'Price movements',
+                subtitle: 'Major price changes for coins in your watchlist',
+                enabled: false,
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Coins',
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          _NotificationCard(
+            children: const [
+              _NotificationRow(
+                title: 'Custom Price Alerts',
+                subtitle: 'Stay on top of the markets',
+                isArrow: true,
+              ),
+              Divider(height: 1, color: Colors.white10),
+              _NotificationRow(
+                title: 'Large Mover Notification',
+                subtitle: 'For Bitcoin, Ethereum & Solana',
+                enabled: false,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationCard extends StatelessWidget {
+  const _NotificationCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+class _NotificationRow extends StatelessWidget {
+  const _NotificationRow({
+    required this.title,
+    required this.subtitle,
+    this.enabled = false,
+    this.isArrow = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool enabled;
+  final bool isArrow;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return ListTile(
+      title: Text(
+        title,
+        style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: textTheme.bodySmall?.copyWith(color: Colors.white54),
+      ),
+      trailing: isArrow
+          ? const Icon(Icons.chevron_right_rounded, color: Colors.white54)
+          : Switch(value: enabled, onChanged: null),
     );
   }
 }

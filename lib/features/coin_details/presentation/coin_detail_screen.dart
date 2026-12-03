@@ -193,28 +193,33 @@ class _CoinDetailViewState extends State<_CoinDetailView> {
                       selected: _metric == _ChartMetric.marketCap,
                       enabled: hasSupply,
                       onTap: hasSupply
-                          ? () =>
-                                setState(() => _metric = _ChartMetric.marketCap)
+                          ? () => setState(() {
+                              _metric = _ChartMetric.marketCap;
+                              _chartType = _ChartType.line;
+                            })
                           : null,
                     ),
                   ],
                 ),
-                const SizedBox(width: 10),
-                _SegmentedToggle(
-                  children: [
-                    _SegmentIconOption(
-                      icon: Icons.show_chart_rounded,
-                      selected: _chartType == _ChartType.line,
-                      onTap: () => setState(() => _chartType = _ChartType.line),
-                    ),
-                    _SegmentIconOption(
-                      icon: Icons.candlestick_chart_rounded,
-                      selected: _chartType == _ChartType.candle,
-                      onTap: () =>
-                          setState(() => _chartType = _ChartType.candle),
-                    ),
-                  ],
-                ),
+                if (_metric == _ChartMetric.price) ...[
+                  const SizedBox(width: 10),
+                  _SegmentedToggle(
+                    children: [
+                      _SegmentIconOption(
+                        icon: Icons.show_chart_rounded,
+                        selected: _chartType == _ChartType.line,
+                        onTap: () =>
+                            setState(() => _chartType = _ChartType.line),
+                      ),
+                      _SegmentIconOption(
+                        icon: Icons.candlestick_chart_rounded,
+                        selected: _chartType == _ChartType.candle,
+                        onTap: () =>
+                            setState(() => _chartType = _ChartType.candle),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 14),
@@ -297,6 +302,33 @@ class _CoinDetailViewState extends State<_CoinDetailView> {
           ],
         ),
       ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Demo mode: Buying crypto is not enabled.'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.green,
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text(
+              'Buy Cryptocurrency',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -319,7 +351,7 @@ class _CoinDetailViewState extends State<_CoinDetailView> {
       ChartStatus.empty => const EmptyView(message: 'No chart data available.'),
       ChartStatus.success => () {
         final points = _scaledPoints(provider.points);
-        if (_chartType == _ChartType.candle) {
+        if (_metric == _ChartMetric.price && _chartType == _ChartType.candle) {
           return _CandlestickChart(
             points: points,
             range: provider.range,
