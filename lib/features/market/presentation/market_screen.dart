@@ -42,17 +42,12 @@ class _MarketScreenState extends State<MarketScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color: AppTheme.green.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.currency_bitcoin_rounded,
-                size: 16,
-                color: AppTheme.green,
+            ClipOval(
+              child: Image.asset(
+                'assets/app_icon.png',
+                width: 28,
+                height: 28,
+                fit: BoxFit.cover,
               ),
             ),
             const SizedBox(width: 8),
