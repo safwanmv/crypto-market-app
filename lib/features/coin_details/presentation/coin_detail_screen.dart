@@ -315,7 +315,7 @@ class _CoinDetailViewState extends State<_CoinDetailView> {
               );
             },
             style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.green,
+              backgroundColor: AppTheme.primary,
               foregroundColor: Colors.black,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(

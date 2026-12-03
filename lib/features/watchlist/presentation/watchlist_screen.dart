@@ -320,7 +320,7 @@ class _AddCoinsButton extends StatelessWidget {
       child: FilledButton.icon(
         onPressed: onTap,
         style: FilledButton.styleFrom(
-          backgroundColor: AppTheme.green,
+          backgroundColor: AppTheme.primary,
           foregroundColor: Colors.black,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
